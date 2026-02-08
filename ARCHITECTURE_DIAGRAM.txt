@@ -1,0 +1,165 @@
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    AI Calling System - Integration Flow                  │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                              FRONTEND (Port 5173)                        │
+│                            React + TypeScript + Vite                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                          │
+│  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐            │
+│  │  LoginPage.tsx │  │RegisterPage.tsx│  │ DashboardPage  │            │
+│  └───────┬────────┘  └───────┬────────┘  └────────────────┘            │
+│          │                   │                                          │
+│          └───────────────────┴──────────────────┐                       │
+│                                                  │                       │
+│                                    ┌─────────────▼──────────┐            │
+│                                    │  authService.ts        │            │
+│                                    │  - login()             │            │
+│                                    │  - register()          │            │
+│                                    │  - logout()            │            │
+│                                    │  - getCurrentUser()    │            │
+│                                    └─────────────┬──────────┘            │
+│                                                  │                       │
+│                                    ┌─────────────▼──────────┐            │
+│                                    │  api.ts (axios)        │            │
+│                                    │  - Interceptors        │            │
+│                                    │  - Token injection     │            │
+│                                    │  - Error handling      │            │
+│                                    └─────────────┬──────────┘            │
+│                                                  │                       │
+│                              ┌───────────────────▼────────────┐          │
+│                              │  authStore.ts (Zustand)        │          │
+│                              │  - user: User | null           │          │
+│                              │  - token: string | null        │          │
+│                              │  - isAuthenticated: boolean    │          │
+│                              └────────────────────────────────┘          │
+│                                                                          │
+└──────────────────────────────────┬───────────────────────────────────────┘
+                                   │
+                                   │ HTTP Requests
+                                   │ Content-Type: application/json
+                                   │ Authorization: Bearer <token>
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                              BACKEND (Port 8000)                         │
+│                           FastAPI + Python + PostgreSQL                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                        CORS Middleware                           │   │
+│  │  Allows: http://localhost:5173, http://localhost:3000           │   │
+│  └───────────────────────────────┬──────────────────────────────────┘   │
+│                                  │                                      │
+│                    ┌─────────────▼──────────────┐                       │
+│                    │     API Router (main.py)    │                       │
+│                    │  /api/v1/auth/*            │                       │
+│                    │  /api/v1/leads/*           │                       │
+│                    │  /api/v1/calls/*           │                       │
+│                    │  /api/v1/feedback/*        │                       │
+│                    │  /api/v1/analytics/*       │                       │
+│                    └─────────────┬──────────────┘                       │
+│                                  │                                      │
+│      ┌───────────────────────────┼───────────────────────────┐          │
+│      │                           │                           │          │
+│  ┌───▼────────┐       ┌──────────▼─────────┐    ┌───────────▼───────┐  │
+│  │ auth.py    │       │   leads.py         │    │  calls.py         │  │
+│  │            │       │                    │    │                   │  │
+│  │ /register  │       │  GET /leads        │    │  POST /initiate   │  │
+│  │ /login     │       │  POST /leads       │    │  GET /current     │  │
+│  │ /token     │       │  POST /upload      │    │  GET /next-lead   │  │
+│  └────┬───────┘       └──────────┬─────────┘    └───────────┬───────┘  │
+│       │                          │                          │          │
+│       │                          │                          │          │
+│  ┌────▼──────────────────────────▼──────────────────────────▼───────┐  │
+│  │                        Core Services                             │  │
+│  │                                                                   │  │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │  │
+│  │  │ security.py  │  │ database.py  │  │  config.py   │           │  │
+│  │  │              │  │              │  │              │           │  │
+│  │  │ - password   │  │ - Session    │  │ - Settings   │           │  │
+│  │  │   hashing    │  │ - get_db()   │  │ - CORS       │           │  │
+│  │  │ - JWT tokens │  │              │  │ - Database   │           │  │
+│  │  └──────┬───────┘  └──────┬───────┘  └──────────────┘           │  │
+│  └─────────┼──────────────────┼──────────────────────────────────────┘  │
+│            │                  │                                         │
+│  ┌─────────▼──────────────────▼─────────────────────────────────────┐  │
+│  │                       Database Models                            │  │
+│  │                                                                   │  │
+│  │  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────────┐  ┌──────────┐       │  │
+│  │  │ User │  │ Lead │  │ Call │  │ Feedback │  │Campaign  │       │  │
+│  │  └──────┘  └──────┘  └──────┘  └──────────┘  └──────────┘       │  │
+│  │                                                                   │  │
+│  └───────────────────────────────┬───────────────────────────────────┘  │
+│                                  │                                      │
+│                                  ▼                                      │
+│                    ┌─────────────────────────────┐                      │
+│                    │   PostgreSQL Database       │                      │
+│                    │   Database: calling_system  │                      │
+│                    │   User: callsystem          │                      │
+│                    │   Port: 5432               │                      │
+│                    └─────────────────────────────┘                      │
+│                                                                          │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         Authentication Flow                              │
+└─────────────────────────────────────────────────────────────────────────┘
+
+1. REGISTRATION:
+   Frontend → authService.register() → POST /api/v1/auth/register
+   → Backend validates → Hash password → Save to DB → Return user object
+   → Frontend shows success → Redirect to login
+
+2. LOGIN:
+   Frontend → authService.login() → POST /api/v1/auth/login (URLSearchParams)
+   → Backend validates credentials → Generate JWT token → Return token
+   → Frontend decodes JWT → Extract user info → Save to localStorage & Zustand
+   → Redirect to dashboard
+
+3. AUTHENTICATED REQUEST:
+   Frontend → apiClient.get/post/etc → Interceptor adds "Bearer <token>"
+   → Backend validates token → Process request → Return response
+   → Frontend handles response
+
+4. TOKEN EXPIRY:
+   Backend returns 401 → Frontend interceptor catches
+   → Clear localStorage → Clear Zustand store → Redirect to login
+
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           Environment Setup                              │
+└─────────────────────────────────────────────────────────────────────────┘
+
+ROOT .env:
+├── DATABASE_URL=postgresql://callsystem:callsystem123@localhost:5432/calling_system
+├── BACKEND_CORS_ORIGINS=["http://localhost:5173","http://localhost:3000"]
+├── SECRET_KEY=dev-secret-key-change-in-production-12345
+└── ACCESS_TOKEN_EXPIRE_MINUTES=1440
+
+FRONTEND .env:
+├── VITE_API_URL=http://localhost:8000
+└── VITE_WS_URL=ws://localhost:8000
+
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         Default Test Users                               │
+└─────────────────────────────────────────────────────────────────────────┘
+
+Admin User:
+├── Username: admin
+├── Password: admin123
+├── Email: admin@callingsystem.com
+├── Role: admin
+└── Created by: init_db.py script
+
+Caller User:
+├── Username: caller1
+├── Password: caller123
+├── Email: caller@callingsystem.com
+├── Role: caller
+└── Created by: init_db.py script
+```
